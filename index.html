@@ -1,0 +1,1325 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Tejas Pokalwar — Mission Control</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;600;700;900&family=Exo+2:ital,wght@0,300;0,400;0,600;1,300&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{
+  --cyan:#00f5ff;--cyan2:#00bcd4;--purple:#7b2fff;--gold:#ffd700;--green:#00ff88;
+  --bg:#020408;--panel:rgba(0,245,255,0.04);--border:rgba(0,245,255,0.15);
+  --text:#e0f7fa;--muted:rgba(224,247,250,0.5);
+  --glow:0 0 20px rgba(0,245,255,0.4);--glow2:0 0 40px rgba(123,47,255,0.3)
+}
+html{scroll-behavior:smooth}
+body{font-family:'Exo 2',sans-serif;background:var(--bg);color:var(--text);overflow-x:hidden;cursor:none}
+
+/* CURSOR */
+#cursor{position:fixed;width:8px;height:8px;background:var(--cyan);border-radius:50%;pointer-events:none;z-index:9999;transition:transform 0.1s;mix-blend-mode:screen}
+#cursor-ring{position:fixed;width:28px;height:28px;border:1px solid rgba(0,245,255,0.5);border-radius:50%;pointer-events:none;z-index:9998;transition:all 0.15s ease;mix-blend-mode:screen}
+canvas#space{position:fixed;top:0;left:0;width:100%;height:100%;z-index:0;pointer-events:none}
+
+/* LOADING */
+#loader{position:fixed;inset:0;background:#020408;z-index:10000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:24px}
+.loader-title{font-family:'Orbitron',monospace;font-size:clamp(16px,3vw,28px);color:var(--cyan);letter-spacing:4px;text-shadow:var(--glow)}
+.boot-lines{font-family:'Share Tech Mono',monospace;font-size:13px;color:rgba(0,245,255,0.6);width:min(500px,90vw);line-height:2}
+.boot-line{opacity:0;animation:bootIn 0.3s forwards}
+.progress-bar{width:min(400px,80vw);height:2px;background:rgba(0,245,255,0.1);border-radius:2px;overflow:hidden;margin-top:16px}
+.progress-fill{height:100%;background:linear-gradient(90deg,var(--cyan),var(--purple));width:0%;transition:width 0.1s linear;box-shadow:0 0 10px var(--cyan)}
+@keyframes bootIn{to{opacity:1}}
+
+/* NAV */
+nav{position:fixed;top:0;left:0;right:0;z-index:1000;padding:16px 40px;display:flex;align-items:center;justify-content:space-between;background:linear-gradient(180deg,rgba(2,4,8,0.95) 0%,transparent 100%);backdrop-filter:blur(8px)}
+.nav-logo{font-family:'Orbitron',monospace;font-size:14px;color:var(--cyan);letter-spacing:3px;text-shadow:var(--glow)}
+.nav-links{display:flex;gap:32px;list-style:none}
+.nav-links a{font-family:'Share Tech Mono',monospace;font-size:11px;color:var(--muted);text-decoration:none;letter-spacing:2px;transition:all 0.3s;position:relative}
+.nav-links a::before{content:attr(data-label);position:absolute;top:-14px;left:50%;transform:translateX(-50%);font-size:8px;color:var(--cyan);opacity:0;transition:0.3s;letter-spacing:1px;white-space:nowrap}
+.nav-links a:hover{color:var(--cyan);text-shadow:var(--glow)}
+.nav-links a:hover::before{opacity:1}
+
+/* HERO */
+#hero{position:relative;z-index:1;height:100vh;display:flex;align-items:center;justify-content:center;text-align:center;padding:20px}
+.hero-content{max-width:900px}
+.hero-badge{font-family:'Share Tech Mono',monospace;font-size:11px;color:var(--cyan);letter-spacing:4px;margin-bottom:24px;opacity:0;animation:fadeUp 0.8s 1s forwards}
+.hero-badge span{color:rgba(0,245,255,0.4)}
+.hero-name{font-family:'Orbitron',monospace;font-size:clamp(36px,8vw,96px);font-weight:900;line-height:0.95;margin-bottom:16px;opacity:0;animation:fadeUp 0.8s 1.3s forwards}
+.hero-name .t1{display:block;color:#fff;text-shadow:0 0 60px rgba(255,255,255,0.3)}
+.hero-name .t2{display:block;background:linear-gradient(135deg,var(--cyan),var(--purple));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+.hero-tagline{font-size:clamp(13px,2vw,18px);color:var(--muted);font-weight:300;letter-spacing:3px;margin-bottom:48px;font-style:italic;opacity:0;animation:fadeUp 0.8s 1.6s forwards}
+.hero-stats{display:flex;gap:32px;justify-content:center;margin-bottom:56px;opacity:0;animation:fadeUp 0.8s 1.9s forwards;flex-wrap:wrap}
+.stat{text-align:center;position:relative;padding:0 16px}
+.stat::after{content:'';position:absolute;right:0;top:20%;bottom:20%;width:1px;background:var(--border)}
+.stat:last-child::after{display:none}
+.stat-val{font-family:'Orbitron',monospace;font-size:clamp(20px,3vw,32px);font-weight:700;color:var(--cyan);text-shadow:var(--glow)}
+.stat-label{font-family:'Share Tech Mono',monospace;font-size:10px;color:var(--muted);letter-spacing:2px;margin-top:4px}
+.hero-btns{display:flex;gap:20px;justify-content:center;opacity:0;animation:fadeUp 0.8s 2.2s forwards;flex-wrap:wrap}
+.btn{font-family:'Orbitron',monospace;font-size:12px;letter-spacing:3px;padding:16px 36px;border:1px solid;cursor:pointer;text-decoration:none;transition:all 0.4s;position:relative;overflow:hidden}
+.btn-primary{background:transparent;border-color:var(--cyan);color:var(--cyan);box-shadow:var(--glow),inset 0 0 20px rgba(0,245,255,0.05)}
+.btn-primary:hover{background:rgba(0,245,255,0.1);box-shadow:0 0 40px rgba(0,245,255,0.6),inset 0 0 30px rgba(0,245,255,0.1)}
+.btn-secondary{background:transparent;border-color:var(--purple);color:#c084fc;box-shadow:var(--glow2)}
+.btn-secondary:hover{background:rgba(123,47,255,0.15);box-shadow:0 0 40px rgba(123,47,255,0.6)}
+.scroll-hint{position:absolute;bottom:32px;left:50%;transform:translateX(-50%);font-family:'Share Tech Mono',monospace;font-size:10px;color:var(--muted);letter-spacing:3px;animation:pulse 2s infinite}
+
+/* SECTIONS */
+section{position:relative;z-index:1;padding:120px 5vw}
+.section-header{text-align:center;margin-bottom:80px}
+.section-label{font-family:'Share Tech Mono',monospace;font-size:11px;color:var(--cyan);letter-spacing:5px;margin-bottom:16px;opacity:0.7}
+.section-title{font-family:'Orbitron',monospace;font-size:clamp(28px,5vw,52px);font-weight:700;line-height:1.1}
+.section-title .accent{color:var(--cyan);text-shadow:var(--glow)}
+.section-line{width:60px;height:1px;background:linear-gradient(90deg,transparent,var(--cyan),transparent);margin:24px auto 0}
+
+/* ABOUT */
+.about-grid{display:grid;grid-template-columns:1fr 1fr;gap:60px;align-items:center;max-width:1100px;margin:0 auto}
+@media(max-width:768px){.about-grid{grid-template-columns:1fr}}
+.about-card{background:var(--panel);border:1px solid var(--border);padding:40px;position:relative}
+.about-card::before{content:'';position:absolute;top:-1px;left:20px;right:20px;height:2px;background:linear-gradient(90deg,transparent,var(--cyan),transparent)}
+.about-card::after{content:'';position:absolute;bottom:-1px;left:20px;right:20px;height:2px;background:linear-gradient(90deg,transparent,var(--purple),transparent)}
+.crew-badge{font-family:'Share Tech Mono',monospace;font-size:10px;color:var(--cyan);letter-spacing:3px;margin-bottom:16px}
+.crew-name{font-family:'Orbitron',monospace;font-size:clamp(20px,3vw,28px);font-weight:700;margin-bottom:8px}
+.crew-rank{font-size:13px;color:var(--muted);letter-spacing:2px;margin-bottom:24px;font-style:italic}
+.crew-bio{font-size:15px;line-height:1.8;color:rgba(224,247,250,0.75);margin-bottom:32px}
+.crew-tags{display:flex;flex-wrap:wrap;gap:8px}
+.tag{font-family:'Share Tech Mono',monospace;font-size:10px;padding:6px 14px;border:1px solid rgba(0,245,255,0.2);color:var(--cyan);letter-spacing:2px;background:rgba(0,245,255,0.04)}
+.stats-panel{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.stat-box{background:rgba(0,0,0,0.4);border:1px solid var(--border);padding:24px;text-align:center;position:relative;overflow:hidden;transition:0.3s}
+.stat-box:hover{border-color:rgba(0,245,255,0.3);transform:translateY(-2px)}
+.stat-box::before{content:'';position:absolute;inset:0;background:radial-gradient(ellipse at 50% 0%,rgba(0,245,255,0.04) 0%,transparent 70%)}
+.stat-box-val{font-family:'Orbitron',monospace;font-size:28px;font-weight:700;color:var(--cyan);text-shadow:var(--glow)}
+.stat-box-label{font-family:'Share Tech Mono',monospace;font-size:9px;color:var(--muted);letter-spacing:2px;margin-top:6px}
+.timeline-item{display:flex;gap:20px;margin-bottom:24px;align-items:flex-start}
+.timeline-dot{width:10px;height:10px;border:2px solid var(--cyan);border-radius:50%;margin-top:5px;flex-shrink:0;box-shadow:var(--glow)}
+.timeline-year{font-family:'Share Tech Mono',monospace;font-size:10px;color:var(--cyan);letter-spacing:2px}
+.timeline-text{font-size:14px;color:rgba(224,247,250,0.7);line-height:1.6;margin-top:2px}
+
+/* ===================== SKILLS GALAXY ===================== */
+#skills{background:rgba(0,0,0,0.3);overflow:hidden}
+.skills-universe{max-width:1200px;margin:0 auto}
+
+/* CATEGORY TABS */
+.skill-tabs{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin-bottom:60px}
+.skill-tab{font-family:'Share Tech Mono',monospace;font-size:11px;letter-spacing:2px;padding:10px 24px;border:1px solid var(--border);color:var(--muted);background:transparent;cursor:pointer;transition:all 0.3s;position:relative;overflow:hidden}
+.skill-tab::before{content:'';position:absolute;inset:0;background:linear-gradient(135deg,transparent,rgba(0,245,255,0.06));opacity:0;transition:0.3s}
+.skill-tab:hover,.skill-tab.active{color:var(--cyan);border-color:rgba(0,245,255,0.5);text-shadow:var(--glow)}
+.skill-tab.active::before{opacity:1}
+.skill-tab .tab-dot{width:6px;height:6px;border-radius:50%;display:inline-block;margin-right:8px;vertical-align:middle}
+
+/* SOLAR SYSTEM CANVAS */
+.solar-canvas-wrap{position:relative;height:500px;margin-bottom:60px}
+#solar-canvas{width:100%;height:100%;display:block}
+
+/* SKILL GRID SECTION */
+.skill-category-panel{display:none}
+.skill-category-panel.active{display:block}
+.skill-planets-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:20px}
+
+/* PLANET SKILL CARD */
+.planet-skill{display:flex;flex-direction:column;align-items:center;gap:12px;padding:24px 16px;background:rgba(0,0,0,0.5);border:1px solid var(--border);position:relative;overflow:hidden;transition:all 0.4s;cursor:default}
+.planet-skill:hover{border-color:rgba(0,245,255,0.5);transform:translateY(-6px);background:rgba(0,10,20,0.8)}
+.planet-skill::before{content:'';position:absolute;inset:0;background:radial-gradient(ellipse at 50% 0%,rgba(0,245,255,0.07) 0%,transparent 70%);opacity:0;transition:0.4s}
+.planet-skill:hover::before{opacity:1}
+.planet-skill::after{content:'';position:absolute;top:-1px;left:10%;right:10%;height:1px;background:linear-gradient(90deg,transparent,var(--cyan),transparent);opacity:0;transition:0.4s}
+.planet-skill:hover::after{opacity:1}
+
+.skill-orb{width:64px;height:64px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:28px;position:relative;flex-shrink:0;transition:0.4s}
+.planet-skill:hover .skill-orb{transform:scale(1.15) rotate(8deg)}
+.skill-orb::before{content:'';position:absolute;inset:-3px;border-radius:50%;border:1px solid transparent;transition:0.4s}
+.planet-skill:hover .skill-orb::before{border-color:rgba(0,245,255,0.4);box-shadow:0 0 20px rgba(0,245,255,0.3)}
+.skill-orb-ring{position:absolute;inset:-8px;border-radius:50%;border:1px solid rgba(255,255,255,0.08);animation:spin 12s linear infinite}
+.skill-orb-ring2{position:absolute;inset:-14px;border-radius:50%;border:1px dashed rgba(255,255,255,0.04);animation:spin 20s linear infinite reverse}
+
+.skill-name{font-family:'Share Tech Mono',monospace;font-size:10px;letter-spacing:2px;color:var(--muted);text-align:center;transition:0.3s}
+.planet-skill:hover .skill-name{color:var(--cyan)}
+.skill-level-bar{width:100%;height:2px;background:rgba(255,255,255,0.08);position:relative}
+.skill-level-fill{height:100%;position:absolute;top:0;left:0;width:0;transition:width 1.5s cubic-bezier(0.4,0,0.2,1)}
+.skill-level-text{font-family:'Share Tech Mono',monospace;font-size:9px;color:rgba(0,245,255,0.5);letter-spacing:1px}
+
+/* Color themes per category */
+.orb-web{background:radial-gradient(circle at 35% 35%,#1e40af,#0a1628)}
+.orb-backend{background:radial-gradient(circle at 35% 35%,#065f46,#011c14)}
+.orb-ml{background:radial-gradient(circle at 35% 35%,#6b21a8,#1c0638)}
+.orb-devops{background:radial-gradient(circle at 35% 35%,#92400e,#2a1004)}
+.orb-db{background:radial-gradient(circle at 35% 35%,#1e3a5f,#060e1a)}
+.orb-cp{background:radial-gradient(circle at 35% 35%,#7f1d1d,#200808)}
+
+.fill-web{background:linear-gradient(90deg,#60a5fa,#818cf8)}
+.fill-backend{background:linear-gradient(90deg,#34d399,#6ee7b7)}
+.fill-ml{background:linear-gradient(90deg,#c084fc,#a78bfa)}
+.fill-devops{background:linear-gradient(90deg,#fbbf24,#f59e0b)}
+.fill-db{background:linear-gradient(90deg,#38bdf8,#0ea5e9)}
+.fill-cp{background:linear-gradient(90deg,#f87171,#fb923c)}
+
+/* LEGEND */
+.skill-legend{display:flex;flex-wrap:wrap;gap:20px;justify-content:center;margin-top:40px}
+.legend-item{display:flex;align-items:center;gap:8px;font-family:'Share Tech Mono',monospace;font-size:10px;color:var(--muted);letter-spacing:2px}
+.legend-dot{width:10px;height:10px;border-radius:50%}
+
+/* PROJECTS */
+.missions-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:28px;max-width:1200px;margin:0 auto}
+.mission-card{background:rgba(0,0,0,0.5);border:1px solid var(--border);padding:32px;position:relative;overflow:hidden;transition:all 0.5s;cursor:pointer}
+.mission-card:hover{border-color:rgba(0,245,255,0.5);transform:translateY(-8px);background:rgba(0,10,20,0.8)}
+.mission-card::after{content:'';position:absolute;inset:0;background:radial-gradient(ellipse at 50% 0%,rgba(0,245,255,0.06) 0%,transparent 70%);opacity:0;transition:0.5s}
+.mission-card:hover::after{opacity:1}
+.mission-id{font-family:'Share Tech Mono',monospace;font-size:10px;color:var(--cyan);letter-spacing:3px;margin-bottom:12px;opacity:0.6}
+.mission-name{font-family:'Orbitron',monospace;font-size:16px;font-weight:700;margin-bottom:8px;color:#fff;line-height:1.3}
+.mission-type{font-size:11px;color:rgba(192,132,252,0.8);letter-spacing:2px;margin-bottom:20px;font-family:'Share Tech Mono',monospace}
+.mission-desc{font-size:13px;line-height:1.7;color:rgba(224,247,250,0.65);margin-bottom:24px}
+.mission-tech{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:20px}
+.tech-pill{font-family:'Share Tech Mono',monospace;font-size:9px;padding:4px 10px;border:1px solid rgba(0,245,255,0.2);color:rgba(0,245,255,0.7);letter-spacing:1px}
+.mission-status{display:flex;align-items:center;gap:8px;font-family:'Share Tech Mono',monospace;font-size:10px;color:rgba(0,255,136,0.7);letter-spacing:2px}
+.status-dot{width:6px;height:6px;background:#00ff88;border-radius:50%;animation:pulse 2s infinite}
+.mission-planet{position:absolute;top:-20px;right:-20px;width:100px;height:100px;border-radius:50%;opacity:0.15;transition:0.5s;filter:blur(2px)}
+.mission-card:hover .mission-planet{opacity:0.25;transform:scale(1.1)}
+
+/* EXPERIENCE */
+#experience{background:rgba(0,0,0,0.2)}
+.exp-timeline{max-width:800px;margin:0 auto;position:relative}
+.exp-timeline::before{content:'';position:absolute;left:20px;top:0;bottom:0;width:1px;background:linear-gradient(180deg,transparent,var(--cyan),var(--purple),transparent)}
+.exp-item{display:flex;gap:40px;margin-bottom:48px;padding-left:60px;position:relative}
+.exp-node{position:absolute;left:10px;top:8px;width:22px;height:22px;border:2px solid var(--cyan);border-radius:50%;background:var(--bg);display:flex;align-items:center;justify-content:center;box-shadow:var(--glow)}
+.exp-node-inner{width:8px;height:8px;background:var(--cyan);border-radius:50%}
+.exp-content{background:var(--panel);border:1px solid var(--border);padding:28px;flex:1;transition:0.3s}
+.exp-content:hover{border-color:rgba(0,245,255,0.3)}
+.exp-period{font-family:'Share Tech Mono',monospace;font-size:10px;color:var(--cyan);letter-spacing:3px;margin-bottom:8px}
+.exp-title{font-family:'Orbitron',monospace;font-size:15px;font-weight:600;margin-bottom:4px}
+.exp-org{font-size:13px;color:rgba(192,132,252,0.8);letter-spacing:1px;margin-bottom:12px}
+.exp-body{font-size:13px;line-height:1.7;color:rgba(224,247,250,0.65)}
+
+/* ACHIEVEMENTS */
+.badges-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:20px;max-width:1000px;margin:0 auto}
+.badge-card{background:rgba(0,0,0,0.5);border:1px solid var(--border);padding:28px;text-align:center;position:relative;overflow:hidden;transition:0.4s}
+.badge-card:hover{border-color:rgba(255,215,0,0.4);transform:translateY(-4px)}
+.badge-card::before{content:'';position:absolute;inset:0;background:radial-gradient(ellipse at 50% 0%,rgba(255,215,0,0.08) 0%,transparent 70%);opacity:0;transition:0.4s}
+.badge-card:hover::before{opacity:1}
+.badge-icon{font-size:36px;margin-bottom:12px;display:block}
+.badge-title{font-family:'Orbitron',monospace;font-size:12px;font-weight:600;color:var(--gold);margin-bottom:6px;text-shadow:0 0 15px rgba(255,215,0,0.4)}
+.badge-desc{font-family:'Share Tech Mono',monospace;font-size:10px;color:var(--muted);letter-spacing:1px;line-height:1.6}
+
+/* CONTACT */
+#contact{background:rgba(0,0,0,0.3)}
+.contact-grid{display:grid;grid-template-columns:1fr 1fr;gap:60px;max-width:1000px;margin:0 auto;align-items:start}
+@media(max-width:768px){.contact-grid{grid-template-columns:1fr}}
+.contact-panel{background:var(--panel);border:1px solid var(--border);padding:40px;position:relative}
+.contact-panel::before{content:'';position:absolute;top:-1px;left:10%;right:10%;height:1px;background:linear-gradient(90deg,transparent,var(--cyan),transparent)}
+.contact-label{font-family:'Share Tech Mono',monospace;font-size:10px;color:var(--cyan);letter-spacing:4px;margin-bottom:8px;opacity:0.7}
+.contact-title{font-family:'Orbitron',monospace;font-size:22px;font-weight:700;margin-bottom:20px}
+.contact-body{font-size:14px;line-height:1.8;color:rgba(224,247,250,0.65);margin-bottom:32px}
+.contact-links{display:flex;flex-direction:column;gap:12px}
+.contact-link{display:flex;align-items:center;gap:14px;font-family:'Share Tech Mono',monospace;font-size:12px;color:var(--muted);text-decoration:none;padding:12px;border:1px solid rgba(0,245,255,0.1);transition:0.3s}
+.contact-link:hover{border-color:var(--cyan);color:var(--cyan);background:rgba(0,245,255,0.05)}
+.contact-link-icon{font-size:16px;color:var(--cyan);width:20px;text-align:center}
+.form-field{margin-bottom:16px}
+.form-field label{font-family:'Share Tech Mono',monospace;font-size:10px;color:var(--cyan);letter-spacing:3px;display:block;margin-bottom:8px}
+.form-field input,.form-field textarea{width:100%;background:rgba(0,0,0,0.5);border:1px solid rgba(0,245,255,0.15);color:var(--text);font-family:'Exo 2',sans-serif;font-size:14px;padding:12px 16px;outline:none;transition:0.3s;resize:vertical}
+.form-field input:focus,.form-field textarea:focus{border-color:var(--cyan);box-shadow:var(--glow)}
+.form-field textarea{min-height:120px}
+.btn-transmit{font-family:'Orbitron',monospace;font-size:11px;letter-spacing:4px;padding:16px 40px;background:transparent;border:1px solid var(--cyan);color:var(--cyan);cursor:pointer;transition:all 0.4s;width:100%;box-shadow:var(--glow)}
+.btn-transmit:hover{background:rgba(0,245,255,0.1);box-shadow:0 0 40px rgba(0,245,255,0.5)}
+.transmission-sent{display:none;text-align:center;padding:20px}
+.transmission-sent p{font-family:'Share Tech Mono',monospace;font-size:12px;color:#00ff88;letter-spacing:3px;animation:pulse 1.5s infinite}
+
+/* FOOTER */
+footer{position:relative;z-index:1;padding:40px 5vw;border-top:1px solid var(--border);text-align:center}
+.footer-text{font-family:'Share Tech Mono',monospace;font-size:11px;color:var(--muted);letter-spacing:3px}
+.footer-text span{color:var(--cyan)}
+
+@keyframes fadeUp{from{opacity:0;transform:translateY(30px)}to{opacity:1;transform:translateY(0)}}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:0.4}}
+@keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-12px)}}
+@keyframes spin{from{transform:rotate(0deg)}to{transform:rotate(360deg)}}
+@keyframes scanline{0%{transform:translateY(-100%)}100%{transform:translateY(100vh)}}
+@keyframes orbitPulse{0%,100%{box-shadow:0 0 8px rgba(0,245,255,0.3)}50%{box-shadow:0 0 20px rgba(0,245,255,0.7)}}
+
+.scanline{position:fixed;top:0;left:0;right:0;height:3px;background:linear-gradient(90deg,transparent,rgba(0,245,255,0.15),transparent);animation:scanline 6s linear infinite;z-index:500;pointer-events:none}
+
+.reveal{opacity:0;transform:translateY(40px);transition:opacity 0.8s ease,transform 0.8s ease}
+.reveal.visible{opacity:1;transform:none}
+.reveal-delay-1{transition-delay:0.1s}
+.reveal-delay-2{transition-delay:0.2s}
+.reveal-delay-3{transition-delay:0.3s}
+
+.planet{border-radius:50%;position:absolute;pointer-events:none}
+#planet1{width:300px;height:300px;background:radial-gradient(circle at 35% 35%,#1a6b8a,#0a2540 60%,#020408);top:15%;right:8%;animation:float 8s ease-in-out infinite;opacity:0.6;box-shadow:0 0 60px rgba(0,100,200,0.3),inset -20px -20px 40px rgba(0,0,0,0.5)}
+#planet2{width:120px;height:120px;background:radial-gradient(circle at 40% 40%,#8b44e0,#3d0a6b 60%,#020408);bottom:20%;left:5%;animation:float 12s ease-in-out infinite reverse;opacity:0.4;box-shadow:0 0 30px rgba(123,47,255,0.4)}
+.rings{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%) rotateX(70deg);width:160%;height:160%;border:2px solid rgba(0,245,255,0.15);border-radius:50%;pointer-events:none}
+
+@media(max-width:768px){
+  nav{padding:12px 20px}
+  .nav-links{display:none}
+  section{padding:80px 5vw}
+  #planet1{width:180px;height:180px;right:2%}
+  .hero-stats{gap:20px}
+  .solar-canvas-wrap{height:300px}
+  .skill-planets-grid{grid-template-columns:repeat(auto-fill,minmax(110px,1fr))}
+}
+</style>
+</head>
+<body>
+
+<div id="cursor"></div>
+<div id="cursor-ring"></div>
+<div class="scanline"></div>
+<canvas id="space"></canvas>
+
+<!-- LOADING SCREEN -->
+<div id="loader">
+  <div class="loader-title">⬡ TEJAS.OS INITIALIZING ⬡</div>
+  <div class="boot-lines" id="boot-lines"></div>
+  <div class="progress-bar"><div class="progress-fill" id="progress"></div></div>
+</div>
+
+<!-- NAV -->
+<nav>
+  <div class="nav-logo">TJP // MISSION CTRL</div>
+  <ul class="nav-links">
+    <li><a href="#about" data-label="CREW PROFILE">ABOUT</a></li>
+    <li><a href="#skills" data-label="SYSTEMS STATUS">SKILLS</a></li>
+    <li><a href="#projects" data-label="MISSION ARCHIVE">PROJECTS</a></li>
+    <li><a href="#experience" data-label="FLIGHT LOG">EXPERIENCE</a></li>
+    <li><a href="#contact" data-label="OPEN CHANNEL">CONTACT</a></li>
+  </ul>
+</nav>
+
+<!-- HERO -->
+<section id="hero">
+  <div id="planet1" class="planet"><div class="rings"></div></div>
+  <div id="planet2" class="planet"></div>
+  <div class="hero-content">
+    <div class="hero-badge"><span>▸</span> MISSION: TEJAS.EXE — SYSTEM ONLINE <span>◂</span></div>
+    <div class="hero-name">
+      <span class="t1">TEJAS</span>
+      <span class="t2">POKALWAR</span>
+    </div>
+    <div class="hero-tagline">Engineer · Builder · Explorer of Code & Cosmos</div>
+    <div class="hero-stats">
+      <div class="stat"><div class="stat-val" id="cgpa-counter">0</div><div class="stat-label">CGPA</div></div>
+      <div class="stat"><div class="stat-val" id="leet-counter">0</div><div class="stat-label">LeetCode Problems</div></div>
+      <div class="stat"><div class="stat-val" id="rating-counter">0</div><div class="stat-label">Max Rating</div></div>
+      <div class="stat"><div class="stat-val">3</div><div class="stat-label">Missions Deployed</div></div>
+    </div>
+    <div class="hero-btns">
+      <a href="#projects" class="btn btn-primary">BEGIN MISSION</a>
+      <a href="#contact" class="btn btn-secondary">OPEN CHANNEL</a>
+    </div>
+  </div>
+  <div class="scroll-hint">▾ SCROLL TO EXPLORE ▾</div>
+</section>
+
+<!-- ABOUT -->
+<section id="about">
+  <div class="section-header reveal">
+    <div class="section-label">// CREW MANIFEST</div>
+    <h2 class="section-title">CREW <span class="accent">PROFILE</span></h2>
+    <div class="section-line"></div>
+  </div>
+  <div class="about-grid">
+    <div class="about-card reveal reveal-delay-1">
+      <div class="crew-badge">▸ CREW ID: TJP-2005 ◂</div>
+      <div class="crew-name">Tejas Pokalwar</div>
+      <div class="crew-rank">Computer Engineer · Pune Institute of Technology</div>
+      <div class="crew-bio">From solving complex algorithmic challenges on Earth to engineering intelligent systems for tomorrow's frontier — I operate at the intersection of full-stack development, machine learning, and competitive programming. Every system I build is optimized for both performance and purpose.</div>
+      <div class="crew-tags">
+        <span class="tag">Full-Stack</span>
+        <span class="tag">ML Engineer</span>
+        <span class="tag">Competitive Coder</span>
+        <span class="tag">Backend Architect</span>
+        <span class="tag">Problem Solver</span>
+      </div>
+    </div>
+    <div class="reveal reveal-delay-2">
+      <div class="stats-panel" style="margin-bottom:24px">
+        <div class="stat-box"><div class="stat-box-val">9.84</div><div class="stat-box-label">CGPA / 10.0</div></div>
+        <div class="stat-box"><div class="stat-box-val">Guardian</div><div class="stat-box-label">LeetCode Rank</div></div>
+        <div class="stat-box"><div class="stat-box-val">3★</div><div class="stat-box-label">CodeChef</div></div>
+        <div class="stat-box"><div class="stat-box-val">1450</div><div class="stat-box-label">Codeforces Max</div></div>
+      </div>
+      <div style="border:1px solid var(--border);padding:28px;background:var(--panel)">
+        <div class="section-label" style="margin-bottom:16px;text-align:left">// MISSION TIMELINE</div>
+        <div class="timeline-item">
+          <div class="timeline-dot"></div>
+          <div class="timeline-body">
+            <div class="timeline-year">AUG 2023 — LAUNCH</div>
+            <div class="timeline-text">Entered Pune Institute of Computer Technology — Computer Engineering orbit commenced.</div>
+          </div>
+        </div>
+        <div class="timeline-item">
+          <div class="timeline-dot"></div>
+          <div class="timeline-body">
+            <div class="timeline-year">2023-24 — FIRST ORBIT</div>
+            <div class="timeline-text">Achieved 10.0 SGPA in both first-year semesters. Cleared all orbital checkpoints with precision.</div>
+          </div>
+        </div>
+        <div class="timeline-item">
+          <div class="timeline-dot"></div>
+          <div class="timeline-body">
+            <div class="timeline-year">2024 — DEEP SPACE</div>
+            <div class="timeline-text">Engineered 3 production-grade systems: AI Trading, Network Security ML, and Proctoring Platform.</div>
+          </div>
+        </div>
+        <div class="timeline-item">
+          <div class="timeline-dot"></div>
+          <div class="timeline-body">
+            <div class="timeline-year">2025 — GUARDIAN STATUS</div>
+            <div class="timeline-text">Crossed 2150+ rating on LeetCode. Solved 1100+ problems. Achieved Guardian rank.</div>
+          </div>
+        </div>
+        <div class="timeline-item">
+          <div class="timeline-dot" style="border-color:var(--gold);box-shadow:0 0 15px rgba(255,215,0,0.5)"></div>
+          <div class="timeline-body">
+            <div class="timeline-year" style="color:var(--gold)">MAY 2027 — TARGET</div>
+            <div class="timeline-text">Graduation. Ready for deployment into production systems at scale.</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- SKILLS GALAXY -->
+<section id="skills">
+  <div class="section-header reveal">
+    <div class="section-label">// TECHNOLOGY CONSTELLATION</div>
+    <h2 class="section-title">SKILLS <span class="accent">GALAXY</span></h2>
+    <div class="section-line"></div>
+  </div>
+  <div class="skills-universe">
+    <!-- Solar System Visualization -->
+    <div class="solar-canvas-wrap reveal">
+      <canvas id="solar-canvas"></canvas>
+    </div>
+
+    <!-- Category Tabs -->
+    <div class="skill-tabs reveal">
+      <button class="skill-tab active" data-cat="web" onclick="switchCat('web')">
+        <span class="tab-dot" style="background:#60a5fa"></span>WEB FRONTEND
+      </button>
+      <button class="skill-tab" data-cat="backend" onclick="switchCat('backend')">
+        <span class="tab-dot" style="background:#34d399"></span>BACKEND
+      </button>
+      <button class="skill-tab" data-cat="ml" onclick="switchCat('ml')">
+        <span class="tab-dot" style="background:#c084fc"></span>AI / ML
+      </button>
+      <button class="skill-tab" data-cat="devops" onclick="switchCat('devops')">
+        <span class="tab-dot" style="background:#fbbf24"></span>DEVOPS & CLOUD
+      </button>
+      <button class="skill-tab" data-cat="db" onclick="switchCat('db')">
+        <span class="tab-dot" style="background:#38bdf8"></span>DATABASES
+      </button>
+      <button class="skill-tab" data-cat="cp" onclick="switchCat('cp')">
+        <span class="tab-dot" style="background:#f87171"></span>COMPETITIVE
+      </button>
+    </div>
+
+    <!-- Web Frontend -->
+    <div class="skill-category-panel active reveal" id="cat-web">
+      <div class="skill-planets-grid">
+        <div class="planet-skill">
+          <div class="skill-orb orb-web">
+            <div class="skill-orb-ring"></div>
+            <div class="skill-orb-ring2"></div>
+            <img src="https://cdn.jsdelivr.net/gh/devicons/devicon/icons/html5/html5-original.svg" width="32" height="32" alt="HTML5">
+          </div>
+          <div class="skill-name">HTML5</div>
+          <div class="skill-level-bar"><div class="skill-level-fill fill-web" data-pct="96"></div></div>
+          <div class="skill-level-text">96%</div>
+        </div>
+        <div class="planet-skill">
+          <div class="skill-orb orb-web">
+            <div class="skill-orb-ring"></div>
+            <div class="skill-orb-ring2"></div>
+            <img src="https://cdn.jsdelivr.net/gh/devicons/devicon/icons/css3/css3-original.svg" width="32" height="32" alt="CSS3">
+          </div>
+          <div class="skill-name">CSS3</div>
+          <div class="skill-level-bar"><div class="skill-level-fill fill-web" data-pct="90"></div></div>
+          <div class="skill-level-text">90%</div>
+        </div>
+        <div class="planet-skill">
+          <div class="skill-orb orb-web">
+            <div class="skill-orb-ring"></div>
+            <div class="skill-orb-ring2"></div>
+            <img src="https://cdn.jsdelivr.net/gh/devicons/devicon/icons/javascript/javascript-original.svg" width="32" height="32" alt="JS">
+          </div>
+          <div class="skill-name">JAVASCRIPT</div>
+          <div class="skill-level-bar"><div class="skill-level-fill fill-web" data-pct="90"></div></div>
+          <div class="skill-level-text">90%</div>
+        </div>
+        <div class="planet-skill">
+          <div class="skill-orb orb-web">
+            <div class="skill-orb-ring"></div>
+            <div class="skill-orb-ring2"></div>
+            <img src="https://cdn.jsdelivr.net/gh/devicons/devicon/icons/react/react-original.svg" width="32" height="32" alt="React">
+          </div>
+          <div class="skill-name">REACT.JS</div>
+          <div class="skill-level-bar"><div class="skill-level-fill fill-web" data-pct="92"></div></div>
+          <div class="skill-level-text">92%</div>
+        </div>
+        <div class="planet-skill">
+          <div class="skill-orb orb-web">
+            <div class="skill-orb-ring"></div>
+            <div class="skill-orb-ring2"></div>
+            <img src="https://cdn.jsdelivr.net/gh/devicons/devicon/icons/nextjs/nextjs-original.svg" width="32" height="32" alt="Next.js" style="filter:invert(1)">
+          </div>
+          <div class="skill-name">NEXT.JS</div>
+          <div class="skill-level-bar"><div class="skill-level-fill fill-web" data-pct="85"></div></div>
+          <div class="skill-level-text">85%</div>
+        </div>
+        <div class="planet-skill">
+          <div class="skill-orb orb-web">
+            <div class="skill-orb-ring"></div>
+            <div class="skill-orb-ring2"></div>
+            <img src="https://cdn.jsdelivr.net/gh/devicons/devicon/icons/typescript/typescript-original.svg" width="32" height="32" alt="TypeScript">
+          </div>
+          <div class="skill-name">TYPESCRIPT</div>
+          <div class="skill-level-bar"><div class="skill-level-fill fill-web" data-pct="80"></div></div>
+          <div class="skill-level-text">80%</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Backend -->
+    <div class="skill-category-panel" id="cat-backend">
+      <div class="skill-planets-grid">
+        <div class="planet-skill">
+          <div class="skill-orb orb-backend">
+            <div class="skill-orb-ring"></div>
+            <div class="skill-orb-ring2"></div>
+            <img src="https://cdn.jsdelivr.net/gh/devicons/devicon/icons/nodejs/nodejs-original.svg" width="32" height="32" alt="Node">
+          </div>
+          <div class="skill-name">NODE.JS</div>
+          <div class="skill-level-bar"><div class="skill-level-fill fill-backend" data-pct="88"></div></div>
+          <div class="skill-level-text">88%</div>
+        </div>
+        <div class="planet-skill">
+          <div class="skill-orb orb-backend">
+            <div class="skill-orb-ring"></div>
+            <div class="skill-orb-ring2"></div>
+            <img src="https://cdn.jsdelivr.net/gh/devicons/devicon/icons/express/express-original.svg" width="32" height="32" alt="Express" style="filter:invert(1)">
+          </div>
+          <div class="skill-name">EXPRESS</div>
+          <div class="skill-level-bar"><div class="skill-level-fill fill-backend" data-pct="86"></div></div>
+          <div class="skill-level-text">86%</div>
+        </div>
+        <div class="planet-skill">
+          <div class="skill-orb orb-backend">
+            <div class="skill-orb-ring"></div>
+            <div class="skill-orb-ring2"></div>
+            <img src="https://cdn.jsdelivr.net/gh/devicons/devicon/icons/python/python-original.svg" width="32" height="32" alt="Python">
+          </div>
+          <div class="skill-name">PYTHON</div>
+          <div class="skill-level-bar"><div class="skill-level-fill fill-backend" data-pct="92"></div></div>
+          <div class="skill-level-text">92%</div>
+        </div>
+        <div class="planet-skill">
+          <div class="skill-orb orb-backend">
+            <div class="skill-orb-ring"></div>
+            <div class="skill-orb-ring2"></div>
+            <img src="https://cdn.jsdelivr.net/gh/devicons/devicon/icons/cplusplus/cplusplus-original.svg" width="32" height="32" alt="C++">
+          </div>
+          <div class="skill-name">C++</div>
+          <div class="skill-level-bar"><div class="skill-level-fill fill-backend" data-pct="87"></div></div>
+          <div class="skill-level-text">87%</div>
+        </div>
+        <div class="planet-skill">
+          <div class="skill-orb orb-backend">
+            <div class="skill-orb-ring"></div>
+            <div class="skill-orb-ring2"></div>
+            <img src="https://cdn.jsdelivr.net/gh/devicons/devicon/icons/java/java-original.svg" width="32" height="32" alt="Java">
+          </div>
+          <div class="skill-name">JAVA</div>
+          <div class="skill-level-bar"><div class="skill-level-fill fill-backend" data-pct="78"></div></div>
+          <div class="skill-level-text">78%</div>
+        </div>
+        <div class="planet-skill">
+          <div class="skill-orb orb-backend">
+            <div class="skill-orb-ring"></div>
+            <div class="skill-orb-ring2"></div>
+            <img src="https://cdn.jsdelivr.net/gh/devicons/devicon/icons/fastapi/fastapi-original.svg" width="32" height="32" alt="FastAPI">
+          </div>
+          <div class="skill-name">FASTAPI</div>
+          <div class="skill-level-bar"><div class="skill-level-fill fill-backend" data-pct="85"></div></div>
+          <div class="skill-level-text">85%</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- AI / ML -->
+    <div class="skill-category-panel" id="cat-ml">
+      <div class="skill-planets-grid">
+        <div class="planet-skill">
+          <div class="skill-orb orb-ml">
+            <div class="skill-orb-ring"></div>
+            <div class="skill-orb-ring2"></div>
+            <img src="https://cdn.jsdelivr.net/gh/devicons/devicon/icons/scikitlearn/scikitlearn-original.svg" width="32" height="32" alt="Sklearn">
+          </div>
+          <div class="skill-name">SCIKIT-LEARN</div>
+          <div class="skill-level-bar"><div class="skill-level-fill fill-ml" data-pct="88"></div></div>
+          <div class="skill-level-text">88%</div>
+        </div>
+        <div class="planet-skill">
+          <div class="skill-orb orb-ml">
+            <div class="skill-orb-ring"></div>
+            <div class="skill-orb-ring2"></div>
+            <img src="https://cdn.jsdelivr.net/gh/devicons/devicon/icons/pandas/pandas-original.svg" width="32" height="32" alt="Pandas">
+          </div>
+          <div class="skill-name">PANDAS</div>
+          <div class="skill-level-bar"><div class="skill-level-fill fill-ml" data-pct="90"></div></div>
+          <div class="skill-level-text">90%</div>
+        </div>
+        <div class="planet-skill">
+          <div class="skill-orb orb-ml">
+            <div class="skill-orb-ring"></div>
+            <div class="skill-orb-ring2"></div>
+            <img src="https://cdn.jsdelivr.net/gh/devicons/devicon/icons/numpy/numpy-original.svg" width="32" height="32" alt="NumPy">
+          </div>
+          <div class="skill-name">NUMPY</div>
+          <div class="skill-level-bar"><div class="skill-level-fill fill-ml" data-pct="88"></div></div>
+          <div class="skill-level-text">88%</div>
+        </div>
+        <div class="planet-skill">
+          <div class="skill-orb orb-ml">
+            <div class="skill-orb-ring"></div>
+            <div class="skill-orb-ring2"></div>
+            <img src="https://cdn.jsdelivr.net/gh/devicons/devicon/icons/matplotlib/matplotlib-original.svg" width="32" height="32" alt="Matplotlib">
+          </div>
+          <div class="skill-name">MATPLOTLIB</div>
+          <div class="skill-level-bar"><div class="skill-level-fill fill-ml" data-pct="82"></div></div>
+          <div class="skill-level-text">82%</div>
+        </div>
+        <div class="planet-skill">
+          <div class="skill-orb orb-ml" style="background:radial-gradient(circle at 35% 35%,#1e3a5f,#06111f)">
+            <div class="skill-orb-ring"></div>
+            <div class="skill-orb-ring2"></div>
+            <span style="font-size:24px;font-family:'Orbitron',monospace;color:#c084fc;font-weight:900">Sb</span>
+          </div>
+          <div class="skill-name">SEABORN</div>
+          <div class="skill-level-bar"><div class="skill-level-fill fill-ml" data-pct="80"></div></div>
+          <div class="skill-level-text">80%</div>
+        </div>
+        <div class="planet-skill">
+          <div class="skill-orb orb-ml">
+            <div class="skill-orb-ring"></div>
+            <div class="skill-orb-ring2"></div>
+            <img src="https://cdn.jsdelivr.net/gh/devicons/devicon/icons/tensorflow/tensorflow-original.svg" width="32" height="32" alt="TensorFlow">
+          </div>
+          <div class="skill-name">TENSORFLOW</div>
+          <div class="skill-level-bar"><div class="skill-level-fill fill-ml" data-pct="75"></div></div>
+          <div class="skill-level-text">75%</div>
+        </div>
+        <div class="planet-skill">
+          <div class="skill-orb orb-ml" style="background:radial-gradient(circle at 35% 35%,#4a1c73,#180826)">
+            <div class="skill-orb-ring"></div>
+            <div class="skill-orb-ring2"></div>
+            <span style="font-size:20px;font-family:'Orbitron',monospace;color:#a78bfa;font-weight:900">LC</span>
+          </div>
+          <div class="skill-name">LANGCHAIN</div>
+          <div class="skill-level-bar"><div class="skill-level-fill fill-ml" data-pct="80"></div></div>
+          <div class="skill-level-text">80%</div>
+        </div>
+        <div class="planet-skill">
+          <div class="skill-orb orb-ml" style="background:radial-gradient(circle at 35% 35%,#2d1b69,#0d0820)">
+            <div class="skill-orb-ring"></div>
+            <div class="skill-orb-ring2"></div>
+            <span style="font-size:16px;font-family:'Orbitron',monospace;color:#c084fc;font-weight:900">GEN<br>AI</span>
+          </div>
+          <div class="skill-name">GEN AI</div>
+          <div class="skill-level-bar"><div class="skill-level-fill fill-ml" data-pct="82"></div></div>
+          <div class="skill-level-text">82%</div>
+        </div>
+        <div class="planet-skill">
+          <div class="skill-orb orb-ml" style="background:radial-gradient(circle at 35% 35%,#3b1561,#110525)">
+            <div class="skill-orb-ring"></div>
+            <div class="skill-orb-ring2"></div>
+            <span style="font-size:16px;font-family:'Orbitron',monospace;color:#a78bfa;font-weight:900">RAG</span>
+          </div>
+          <div class="skill-name">RAG SYSTEMS</div>
+          <div class="skill-level-bar"><div class="skill-level-fill fill-ml" data-pct="78"></div></div>
+          <div class="skill-level-text">78%</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- DevOps -->
+    <div class="skill-category-panel" id="cat-devops">
+      <div class="skill-planets-grid">
+        <div class="planet-skill">
+          <div class="skill-orb orb-devops">
+            <div class="skill-orb-ring"></div>
+            <div class="skill-orb-ring2"></div>
+            <img src="https://cdn.jsdelivr.net/gh/devicons/devicon/icons/docker/docker-original.svg" width="32" height="32" alt="Docker">
+          </div>
+          <div class="skill-name">DOCKER</div>
+          <div class="skill-level-bar"><div class="skill-level-fill fill-devops" data-pct="88"></div></div>
+          <div class="skill-level-text">88%</div>
+        </div>
+        <div class="planet-skill">
+          <div class="skill-orb orb-devops" style="background:radial-gradient(circle at 35% 35%,#7c2d12,#280f05)">
+            <div class="skill-orb-ring"></div>
+            <div class="skill-orb-ring2"></div>
+            <img src="https://cdn.jsdelivr.net/gh/devicons/devicon/icons/apachekafka/apachekafka-original.svg" width="32" height="32" alt="Kafka" style="filter:invert(1)">
+          </div>
+          <div class="skill-name">KAFKA</div>
+          <div class="skill-level-bar"><div class="skill-level-fill fill-devops" data-pct="72"></div></div>
+          <div class="skill-level-text">72%</div>
+        </div>
+        <div class="planet-skill">
+          <div class="skill-orb orb-devops">
+            <div class="skill-orb-ring"></div>
+            <div class="skill-orb-ring2"></div>
+            <img src="https://cdn.jsdelivr.net/gh/devicons/devicon/icons/git/git-original.svg" width="32" height="32" alt="Git">
+          </div>
+          <div class="skill-name">GIT</div>
+          <div class="skill-level-bar"><div class="skill-level-fill fill-devops" data-pct="90"></div></div>
+          <div class="skill-level-text">90%</div>
+        </div>
+        <div class="planet-skill">
+          <div class="skill-orb orb-devops" style="background:radial-gradient(circle at 35% 35%,#78350f,#26110a)">
+            <div class="skill-orb-ring"></div>
+            <div class="skill-orb-ring2"></div>
+            <span style="font-size:14px;font-family:'Orbitron',monospace;color:#fbbf24;font-weight:900">AWS</span>
+          </div>
+          <div class="skill-name">AWS EC2/S3</div>
+          <div class="skill-level-bar"><div class="skill-level-fill fill-devops" data-pct="82"></div></div>
+          <div class="skill-level-text">82%</div>
+        </div>
+        <div class="planet-skill">
+          <div class="skill-orb orb-devops">
+            <div class="skill-orb-ring"></div>
+            <div class="skill-orb-ring2"></div>
+            <img src="https://cdn.jsdelivr.net/gh/devicons/devicon/icons/nginx/nginx-original.svg" width="32" height="32" alt="Nginx">
+          </div>
+          <div class="skill-name">NGINX</div>
+          <div class="skill-level-bar"><div class="skill-level-fill fill-devops" data-pct="78"></div></div>
+          <div class="skill-level-text">78%</div>
+        </div>
+        <div class="planet-skill">
+          <div class="skill-orb orb-devops" style="background:radial-gradient(circle at 35% 35%,#451a03,#150800)">
+            <div class="skill-orb-ring"></div>
+            <div class="skill-orb-ring2"></div>
+            <span style="font-size:14px;font-family:'Orbitron',monospace;color:#fbbf24;font-weight:900">POST<br>MAN</span>
+          </div>
+          <div class="skill-name">POSTMAN</div>
+          <div class="skill-level-bar"><div class="skill-level-fill fill-devops" data-pct="92"></div></div>
+          <div class="skill-level-text">92%</div>
+        </div>
+        <div class="planet-skill">
+          <div class="skill-orb orb-devops">
+            <div class="skill-orb-ring"></div>
+            <div class="skill-orb-ring2"></div>
+            <img src="https://cdn.jsdelivr.net/gh/devicons/devicon/icons/github/github-original.svg" width="32" height="32" alt="GitHub" style="filter:invert(1)">
+          </div>
+          <div class="skill-name">CI/CD</div>
+          <div class="skill-level-bar"><div class="skill-level-fill fill-devops" data-pct="85"></div></div>
+          <div class="skill-level-text">85%</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Databases -->
+    <div class="skill-category-panel" id="cat-db">
+      <div class="skill-planets-grid">
+        <div class="planet-skill">
+          <div class="skill-orb orb-db">
+            <div class="skill-orb-ring"></div>
+            <div class="skill-orb-ring2"></div>
+            <img src="https://cdn.jsdelivr.net/gh/devicons/devicon/icons/mongodb/mongodb-original.svg" width="32" height="32" alt="MongoDB">
+          </div>
+          <div class="skill-name">MONGODB</div>
+          <div class="skill-level-bar"><div class="skill-level-fill fill-db" data-pct="88"></div></div>
+          <div class="skill-level-text">88%</div>
+        </div>
+        <div class="planet-skill">
+          <div class="skill-orb orb-db">
+            <div class="skill-orb-ring"></div>
+            <div class="skill-orb-ring2"></div>
+            <img src="https://cdn.jsdelivr.net/gh/devicons/devicon/icons/mysql/mysql-original.svg" width="32" height="32" alt="MySQL">
+          </div>
+          <div class="skill-name">MYSQL</div>
+          <div class="skill-level-bar"><div class="skill-level-fill fill-db" data-pct="85"></div></div>
+          <div class="skill-level-text">85%</div>
+        </div>
+        <div class="planet-skill">
+          <div class="skill-orb orb-db">
+            <div class="skill-orb-ring"></div>
+            <div class="skill-orb-ring2"></div>
+            <img src="https://cdn.jsdelivr.net/gh/devicons/devicon/icons/postgresql/postgresql-original.svg" width="32" height="32" alt="PostgreSQL">
+          </div>
+          <div class="skill-name">POSTGRESQL</div>
+          <div class="skill-level-bar"><div class="skill-level-fill fill-db" data-pct="82"></div></div>
+          <div class="skill-level-text">82%</div>
+        </div>
+        <div class="planet-skill">
+          <div class="skill-orb orb-db">
+            <div class="skill-orb-ring"></div>
+            <div class="skill-orb-ring2"></div>
+            <img src="https://cdn.jsdelivr.net/gh/devicons/devicon/icons/redis/redis-original.svg" width="32" height="32" alt="Redis">
+          </div>
+          <div class="skill-name">REDIS</div>
+          <div class="skill-level-bar"><div class="skill-level-fill fill-db" data-pct="80"></div></div>
+          <div class="skill-level-text">80%</div>
+        </div>
+        <div class="planet-skill">
+          <div class="skill-orb orb-db" style="background:radial-gradient(circle at 35% 35%,#0c2a4a,#030c15)">
+            <div class="skill-orb-ring"></div>
+            <div class="skill-orb-ring2"></div>
+            <span style="font-size:14px;font-family:'Orbitron',monospace;color:#38bdf8;font-weight:900">SQL</span>
+          </div>
+          <div class="skill-name">SQL</div>
+          <div class="skill-level-bar"><div class="skill-level-fill fill-db" data-pct="85"></div></div>
+          <div class="skill-level-text">85%</div>
+        </div>
+        <div class="planet-skill">
+          <div class="skill-orb orb-db">
+            <div class="skill-orb-ring"></div>
+            <div class="skill-orb-ring2"></div>
+            <img src="https://cdn.jsdelivr.net/gh/devicons/devicon/icons/prisma/prisma-original.svg" width="32" height="32" alt="Prisma" style="filter:invert(1)">
+          </div>
+          <div class="skill-name">PRISMA ORM</div>
+          <div class="skill-level-bar"><div class="skill-level-fill fill-db" data-pct="78"></div></div>
+          <div class="skill-level-text">78%</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Competitive -->
+    <div class="skill-category-panel" id="cat-cp">
+      <div class="skill-planets-grid">
+        <div class="planet-skill">
+          <div class="skill-orb orb-cp">
+            <div class="skill-orb-ring"></div>
+            <div class="skill-orb-ring2"></div>
+            <span style="font-size:18px;font-family:'Orbitron',monospace;color:#f87171;font-weight:900">DSA</span>
+          </div>
+          <div class="skill-name">DSA</div>
+          <div class="skill-level-bar"><div class="skill-level-fill fill-cp" data-pct="96"></div></div>
+          <div class="skill-level-text">96%</div>
+        </div>
+        <div class="planet-skill">
+          <div class="skill-orb orb-cp" style="background:radial-gradient(circle at 35% 35%,#92230b,#2c0a03)">
+            <div class="skill-orb-ring"></div>
+            <div class="skill-orb-ring2"></div>
+            <span style="font-size:14px;font-family:'Orbitron',monospace;color:#fb923c;font-weight:900">LC</span>
+          </div>
+          <div class="skill-name">LEETCODE</div>
+          <div class="skill-level-bar"><div class="skill-level-fill fill-cp" data-pct="95"></div></div>
+          <div class="skill-level-text">95%</div>
+        </div>
+        <div class="planet-skill">
+          <div class="skill-orb orb-cp" style="background:radial-gradient(circle at 35% 35%,#7f1d1d,#200808)">
+            <div class="skill-orb-ring"></div>
+            <div class="skill-orb-ring2"></div>
+            <span style="font-size:18px;font-family:'Orbitron',monospace;color:#f87171;font-weight:900">Σ</span>
+          </div>
+          <div class="skill-name">ALGORITHMS</div>
+          <div class="skill-level-bar"><div class="skill-level-fill fill-cp" data-pct="92"></div></div>
+          <div class="skill-level-text">92%</div>
+        </div>
+        <div class="planet-skill">
+          <div class="skill-orb orb-cp" style="background:radial-gradient(circle at 35% 35%,#78160c,#220604)">
+            <div class="skill-orb-ring"></div>
+            <div class="skill-orb-ring2"></div>
+            <span style="font-size:14px;font-family:'Orbitron',monospace;color:#fca5a5;font-weight:900">CF</span>
+          </div>
+          <div class="skill-name">CODEFORCES</div>
+          <div class="skill-level-bar"><div class="skill-level-fill fill-cp" data-pct="85"></div></div>
+          <div class="skill-level-text">85%</div>
+        </div>
+        <div class="planet-skill">
+          <div class="skill-orb orb-cp" style="background:radial-gradient(circle at 35% 35%,#831843,#280813)">
+            <div class="skill-orb-ring"></div>
+            <div class="skill-orb-ring2"></div>
+            <span style="font-size:14px;font-family:'Orbitron',monospace;color:#f9a8d4;font-weight:900">CC</span>
+          </div>
+          <div class="skill-name">CODECHEF</div>
+          <div class="skill-level-bar"><div class="skill-level-fill fill-cp" data-pct="88"></div></div>
+          <div class="skill-level-text">88%</div>
+        </div>
+        <div class="planet-skill">
+          <div class="skill-orb orb-cp" style="background:radial-gradient(circle at 35% 35%,#6b1f1f,#1c0808)">
+            <div class="skill-orb-ring"></div>
+            <div class="skill-orb-ring2"></div>
+            <span style="font-size:18px;font-family:'Orbitron',monospace;color:#fb923c;font-weight:900">DP</span>
+          </div>
+          <div class="skill-name">DYN. PROG.</div>
+          <div class="skill-level-bar"><div class="skill-level-fill fill-cp" data-pct="90"></div></div>
+          <div class="skill-level-text">90%</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Legend -->
+    <div class="skill-legend reveal">
+      <div class="legend-item"><div class="legend-dot" style="background:#60a5fa"></div>WEB FRONTEND</div>
+      <div class="legend-item"><div class="legend-dot" style="background:#34d399"></div>BACKEND</div>
+      <div class="legend-item"><div class="legend-dot" style="background:#c084fc"></div>AI / ML</div>
+      <div class="legend-item"><div class="legend-dot" style="background:#fbbf24"></div>DEVOPS & CLOUD</div>
+      <div class="legend-item"><div class="legend-dot" style="background:#38bdf8"></div>DATABASES</div>
+      <div class="legend-item"><div class="legend-dot" style="background:#f87171"></div>COMPETITIVE</div>
+    </div>
+  </div>
+</section>
+
+<!-- PROJECTS -->
+<section id="projects">
+  <div class="section-header reveal">
+    <div class="section-label">// MISSION ARCHIVE</div>
+    <h2 class="section-title">DEPLOYED <span class="accent">MISSIONS</span></h2>
+    <div class="section-line"></div>
+  </div>
+  <div class="missions-grid">
+    <div class="mission-card reveal reveal-delay-1">
+      <div style="background:radial-gradient(circle at 35% 35%,#1a6b8a,#0a2540)" class="mission-planet"></div>
+      <div class="mission-id">MISSION-001 // DEFENSE SATELLITE</div>
+      <div class="mission-name">ALPHASIGNAL — Autonomous AI Trading System</div>
+      <div class="mission-type">ARTIFICIAL INTELLIGENCE · FINTECH</div>
+      <div class="mission-desc">Mission Objective: Deploy a 5-stage autonomous intelligence pipeline fusing real-time NLP sentiment analysis with classical technical indicators to execute precision trades on NSE/BSE — fully automated, zero human intervention.</div>
+      <div class="mission-tech">
+        <span class="tech-pill">Python</span><span class="tech-pill">FinBERT</span><span class="tech-pill">FastAPI</span><span class="tech-pill">Redis</span><span class="tech-pill">AWS EC2</span><span class="tech-pill">LangChain</span><span class="tech-pill">Zerodha API</span>
+      </div>
+      <div class="mission-status"><span class="status-dot"></span>MISSION COMPLETE</div>
+    </div>
+    <div class="mission-card reveal reveal-delay-2">
+      <div style="background:radial-gradient(circle at 35% 35%,#8b44e0,#3d0a6b)" class="mission-planet"></div>
+      <div class="mission-id">MISSION-002 // RESEARCH LAB ALPHA</div>
+      <div class="mission-name">NETWORK SECURITY — End-to-End ML Pipeline</div>
+      <div class="mission-type">MACHINE LEARNING · CYBERSECURITY</div>
+      <div class="mission-desc">Mission Objective: Build a production-grade ML intelligence system to classify network traffic as secure or malicious — featuring automated ingestion, validation, MLflow tracking, and AWS deployment via CI/CD pipelines.</div>
+      <div class="mission-tech">
+        <span class="tech-pill">Python</span><span class="tech-pill">FastAPI</span><span class="tech-pill">MLflow</span><span class="tech-pill">Docker</span><span class="tech-pill">AWS S3/ECR</span><span class="tech-pill">GitHub Actions</span>
+      </div>
+      <div class="mission-status"><span class="status-dot"></span>MISSION COMPLETE</div>
+    </div>
+    <div class="mission-card reveal reveal-delay-3">
+      <div style="background:radial-gradient(circle at 35% 35%,#2a7a3a,#0a2510)" class="mission-planet"></div>
+      <div class="mission-id">MISSION-003 // SPACE STATION GAMMA</div>
+      <div class="mission-name">PROCTORING PROTECTION INTERFACE</div>
+      <div class="mission-type">FULL-STACK · SECURITY PLATFORM</div>
+      <div class="mission-desc">Mission Objective: Engineer a hardened full-stack platform with isolated code execution environments, real-time plagiarism detection, and concurrent submission handling — a fortress for academic integrity at scale.</div>
+      <div class="mission-tech">
+        <span class="tech-pill">React.js</span><span class="tech-pill">Node.js</span><span class="tech-pill">MySQL</span><span class="tech-pill">CodeMirror</span><span class="tech-pill">Docker</span>
+      </div>
+      <div class="mission-status"><span class="status-dot"></span>MISSION COMPLETE</div>
+    </div>
+  </div>
+</section>
+
+<!-- EXPERIENCE -->
+<section id="experience">
+  <div class="section-header reveal">
+    <div class="section-label">// FLIGHT LOG</div>
+    <h2 class="section-title">ORBITAL <span class="accent">TRAJECTORY</span></h2>
+    <div class="section-line"></div>
+  </div>
+  <div class="exp-timeline">
+    <div class="exp-item reveal reveal-delay-1">
+      <div class="exp-node"><div class="exp-node-inner"></div></div>
+      <div class="exp-content">
+        <div class="exp-period">AUG 2023 — PRESENT</div>
+        <div class="exp-title">B.E. Computer Engineering</div>
+        <div class="exp-org">Pune Institute of Computer Technology, Pune</div>
+        <div class="exp-body">Maintaining a 9.84 CGPA across 4 semesters. Specializing in full-stack development, ML systems, and distributed architecture. Represented college in competitive programming circuits across multiple platforms.</div>
+      </div>
+    </div>
+    <div class="exp-item reveal reveal-delay-2">
+      <div class="exp-node"><div class="exp-node-inner"></div></div>
+      <div class="exp-content">
+        <div class="exp-period">2024 — ONGOING</div>
+        <div class="exp-title">Independent ML Systems Engineer</div>
+        <div class="exp-org">Production Projects · Remote</div>
+        <div class="exp-body">Architected and deployed 3 production-grade systems: an autonomous AI trading engine processing live NSE/BSE data, a network security ML pipeline with CI/CD automation, and a secure code evaluation platform — each containerized and cloud-deployed.</div>
+      </div>
+    </div>
+    <div class="exp-item reveal reveal-delay-3">
+      <div class="exp-node"><div class="exp-node-inner"></div></div>
+      <div class="exp-content">
+        <div class="exp-period">2023 — PRESENT</div>
+        <div class="exp-title">Competitive Programmer</div>
+        <div class="exp-org">LeetCode · CodeChef · Codeforces</div>
+        <div class="exp-body">Guardian rank on LeetCode (2150+), 1100+ problems solved. 3-Star on CodeChef (1750 max, Ranked 23rd in Weekly Dev Challenge). Codeforces max rating 1450. Consistent performance across DSA, DP, graphs, and mathematical problem domains.</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ACHIEVEMENTS -->
+<section id="achievements" style="background:rgba(0,0,0,0.2)">
+  <div class="section-header reveal">
+    <div class="section-label">// MISSION DECORATIONS</div>
+    <h2 class="section-title">ACHIEVEMENT <span class="accent">SATELLITES</span></h2>
+    <div class="section-line"></div>
+  </div>
+  <div class="badges-grid">
+    <div class="badge-card reveal reveal-delay-1">
+      <span class="badge-icon">🏅</span>
+      <div class="badge-title">GUARDIAN RANK</div>
+      <div class="badge-desc">LeetCode 2150+<br>1100+ Problems<br>Top competitive tier</div>
+    </div>
+    <div class="badge-card reveal reveal-delay-2">
+      <span class="badge-icon">⭐</span>
+      <div class="badge-title">PERFECT ORBIT</div>
+      <div class="badge-desc">10.0 SGPA<br>Both Year-1 Semesters<br>Academic excellence</div>
+    </div>
+    <div class="badge-card reveal reveal-delay-3">
+      <span class="badge-icon">🎯</span>
+      <div class="badge-title">RANKED 23RD</div>
+      <div class="badge-desc">CodeChef Weekly Dev<br>Data Analysis & Viz<br>National challenge</div>
+    </div>
+    <div class="badge-card reveal reveal-delay-1">
+      <span class="badge-icon">🛰️</span>
+      <div class="badge-title">3-STAR CODER</div>
+      <div class="badge-desc">CodeChef 1750 Max<br>Consistent performance<br>Algorithmic depth</div>
+    </div>
+    <div class="badge-card reveal reveal-delay-2">
+      <span class="badge-icon">🚀</span>
+      <div class="badge-title">SYSTEMS DEPLOYED</div>
+      <div class="badge-desc">3 Production Apps<br>AWS Cloud Infrastructure<br>CI/CD Automated</div>
+    </div>
+    <div class="badge-card reveal reveal-delay-3">
+      <span class="badge-icon">🏸</span>
+      <div class="badge-title">DISTRICT CHAMPION</div>
+      <div class="badge-desc">Badminton<br>District Level<br>Athletic excellence</div>
+    </div>
+  </div>
+</section>
+
+<!-- CONTACT -->
+<section id="contact">
+  <div class="section-header reveal">
+    <div class="section-label">// TRANSMISSION CENTER</div>
+    <h2 class="section-title">OPEN <span class="accent">CHANNEL</span></h2>
+    <div class="section-line"></div>
+  </div>
+  <div class="contact-grid">
+    <div class="contact-panel reveal reveal-delay-1">
+      <div class="contact-label">// COORDINATES</div>
+      <div class="contact-title">Let's Build Something Extraordinary</div>
+      <div class="contact-body">Whether you have a mission that needs an engineer, a problem that demands intelligence, or just want to connect across the cosmos — my channel is always open.</div>
+      <div class="contact-links">
+        <a href="mailto:tejaspokalwar2005@gmail.com" class="contact-link">
+          <span class="contact-link-icon">✉</span>tejaspokalwar2005@gmail.com
+        </a>
+        <a href="https://linkedin.com/in/tejas-pokalwar" target="_blank" class="contact-link">
+          <span class="contact-link-icon">◈</span>linkedin.com/in/tejas-pokalwar
+        </a>
+        <a href="https://github.com/Tejas134200" target="_blank" class="contact-link">
+          <span class="contact-link-icon">◉</span>github.com/Tejas134200
+        </a>
+        <a href="tel:9529817896" class="contact-link">
+          <span class="contact-link-icon">◎</span>+91 9529817896
+        </a>
+      </div>
+    </div>
+    <div class="contact-panel reveal reveal-delay-2">
+      <div class="contact-label">// TRANSMIT MESSAGE</div>
+      <div id="contact-form">
+        <div class="form-field">
+          <label>CALLSIGN (NAME)</label>
+          <input type="text" id="f-name" placeholder="Your name">
+        </div>
+        <div class="form-field">
+          <label>FREQUENCY (EMAIL)</label>
+          <input type="email" id="f-email" placeholder="your@email.com">
+        </div>
+        <div class="form-field">
+          <label>TRANSMISSION</label>
+          <textarea id="f-msg" placeholder="Your message..."></textarea>
+        </div>
+        <button class="btn-transmit" onclick="sendMessage()">▸ TRANSMIT MESSAGE ◂</button>
+      </div>
+      <div class="transmission-sent" id="sent-msg">
+        <p>✓ SIGNAL TRANSMITTED INTO THE COSMOS</p>
+        <p style="margin-top:8px;color:var(--muted);animation:none">Message received. Expect a response within 24 Earth hours.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- FOOTER -->
+<footer>
+  <div class="footer-text">
+    <span>TJP // MISSION CONTROL</span> · COORDINATES: PUNE, INDIA · <span>SYSTEM STATUS: ONLINE</span> · MAY 2027 LAUNCH TARGET
+  </div>
+  <div class="footer-text" style="margin-top:8px;font-size:10px;opacity:0.4">
+    BUILT WITH PRECISION · DEPLOYED WITH PURPOSE · ENGINEERED FOR SCALE
+  </div>
+</footer>
+
+<script>
+// ── CURSOR ──
+const cur=document.getElementById('cursor'),ring=document.getElementById('cursor-ring');
+let mx=0,my=0,rx=0,ry=0;
+document.addEventListener('mousemove',e=>{mx=e.clientX;my=e.clientY;cur.style.left=(mx-4)+'px';cur.style.top=(my-4)+'px'});
+(function animRing(){rx+=(mx-rx-14)*0.12;ry+=(my-ry-14)*0.12;ring.style.left=rx+'px';ring.style.top=ry+'px';requestAnimationFrame(animRing)})();
+document.querySelectorAll('a,button,.mission-card,.planet-skill,.badge-card').forEach(el=>{
+  el.addEventListener('mouseenter',()=>{ring.style.transform='scale(1.8)';ring.style.borderColor='rgba(0,245,255,0.8)'});
+  el.addEventListener('mouseleave',()=>{ring.style.transform='scale(1)';ring.style.borderColor='rgba(0,245,255,0.5)'});
+});
+
+// ── STAR CANVAS ──
+const canvas=document.getElementById('space'),ctx=canvas.getContext('2d');
+let W,H,stars=[],particles=[];
+function resize(){W=canvas.width=window.innerWidth;H=canvas.height=window.innerHeight}
+resize();window.addEventListener('resize',resize);
+function mkStars(){
+  stars=[];
+  for(let i=0;i<300;i++)stars.push({x:Math.random()*W,y:Math.random()*H,r:Math.random()*1.5+0.2,s:Math.random()*0.5+0.2,t:Math.random()*Math.PI*2,drift:Math.random()*0.3-0.15});
+  for(let i=0;i<4;i++)mkShooter();
+}
+function mkShooter(){particles.push({x:-100,y:Math.random()*H*0.7,vx:8+Math.random()*6,vy:1+Math.random()*2,life:1,maxLife:80+Math.random()*60,len:80+Math.random()*80})}
+mkStars();
+let frame=0;
+function drawSpace(){
+  ctx.fillStyle='rgba(2,4,8,0.25)';ctx.fillRect(0,0,W,H);
+  frame++;if(frame%240===0)mkShooter();
+  stars.forEach(s=>{
+    s.t+=0.015;s.x+=s.drift;if(s.x>W)s.x=-5;if(s.x<-5)s.x=W+5;
+    const a=0.4+0.4*Math.sin(s.t);
+    ctx.beginPath();ctx.arc(s.x,s.y,s.r,0,Math.PI*2);
+    ctx.fillStyle=`rgba(200,230,255,${a})`;ctx.fill();
+  });
+  particles.forEach((p,i)=>{
+    p.x+=p.vx;p.y+=p.vy;p.life--;
+    if(p.life<=0){particles.splice(i,1);return}
+    const a=p.life/p.maxLife;
+    const grad=ctx.createLinearGradient(p.x,p.y,p.x-p.len,p.y-p.len*0.25);
+    grad.addColorStop(0,`rgba(0,245,255,${a*0.9})`);grad.addColorStop(1,'rgba(0,245,255,0)');
+    ctx.beginPath();ctx.moveTo(p.x,p.y);ctx.lineTo(p.x-p.len,p.y-p.len*0.25);
+    ctx.strokeStyle=grad;ctx.lineWidth=1.5*a;ctx.stroke();
+  });
+  requestAnimationFrame(drawSpace);
+}
+drawSpace();
+
+// ── BOOT SEQUENCE ──
+const bootMsgs=[
+  '> Initializing TEJAS.OS v3.0.0 ...',
+  '> Loading skill galaxy modules ...',
+  '> Calibrating orbital trajectory systems ...',
+  '> Connecting to mission database ...',
+  '> Authenticating crew credentials: TJP-2005 ...',
+  '> Systems nominal. All 35 skill nodes online.',
+  '> READY FOR LAUNCH ▸'
+];
+const bootEl=document.getElementById('boot-lines'),progEl=document.getElementById('progress');
+let bIdx=0;
+function nextBoot(){
+  if(bIdx>=bootMsgs.length){
+    setTimeout(()=>{
+      document.getElementById('loader').style.transition='opacity 0.8s';
+      document.getElementById('loader').style.opacity='0';
+      setTimeout(()=>{document.getElementById('loader').style.display='none';animateHeroCounters();initSolarSystem()},800)
+    },400);return;
+  }
+  const d=document.createElement('div');d.className='boot-line';d.style.animationDelay=bIdx*0.05+'s';
+  d.textContent=bootMsgs[bIdx];bootEl.appendChild(d);
+  progEl.style.width=((bIdx+1)/bootMsgs.length*100)+'%';
+  bIdx++;setTimeout(nextBoot,350+Math.random()*200);
+}
+setTimeout(nextBoot,400);
+
+// ── HERO COUNTERS ──
+function animateHeroCounters(){
+  animCounter('cgpa-counter',0,9.84,1500,v=>v.toFixed(2));
+  animCounter('leet-counter',0,1100,1800,v=>Math.round(v)+'+');
+  animCounter('rating-counter',0,2150,1800,v=>Math.round(v)+'+');
+}
+function animCounter(id,from,to,dur,fmt){
+  const el=document.getElementById(id);let start=null;
+  function step(ts){
+    if(!start)start=ts;
+    const p=Math.min((ts-start)/dur,1);
+    const ease=1-Math.pow(1-p,3);
+    el.textContent=fmt(from+(to-from)*ease);
+    if(p<1)requestAnimationFrame(step);
+  }
+  requestAnimationFrame(step);
+}
+
+// ── SOLAR SYSTEM CANVAS ──
+function initSolarSystem(){
+  const sc=document.getElementById('solar-canvas');
+  const sctx=sc.getContext('2d');
+  const wrap=sc.parentElement;
+  function resizeSC(){sc.width=wrap.clientWidth;sc.height=wrap.clientHeight}
+  resizeSC();window.addEventListener('resize',resizeSC);
+
+  const techNodes=[
+    // name, emoji-char or text, orbit radius, orbit speed, angle offset, color
+    {n:'HTML',t:'🌐',r:0.18,spd:0.008,a:0,col:'#f97316'},
+    {n:'CSS',t:'🎨',r:0.18,spd:0.008,a:1.05,col:'#60a5fa'},
+    {n:'JS',t:'⚡',r:0.18,spd:0.008,a:2.1,col:'#fbbf24'},
+    {n:'React',t:'⚛',r:0.18,spd:0.008,a:3.14,col:'#38bdf8'},
+    {n:'Next',t:'▲',r:0.18,spd:0.008,a:4.2,col:'#94a3b8'},
+    {n:'TS',t:'T',r:0.18,spd:0.008,a:5.25,col:'#818cf8'},
+
+    {n:'Python',t:'🐍',r:0.30,spd:0.005,a:0.5,col:'#4ade80'},
+    {n:'Node',t:'⬡',r:0.30,spd:0.005,a:1.55,col:'#86efac'},
+    {n:'C++',t:'C',r:0.30,spd:0.005,a:2.6,col:'#93c5fd'},
+    {n:'Java',t:'☕',r:0.30,spd:0.005,a:3.65,col:'#fca5a5'},
+    {n:'FastAPI',t:'⚡',r:0.30,spd:0.005,a:4.7,col:'#a3e635'},
+
+    {n:'Scikit',t:'🧪',r:0.42,spd:0.003,a:0.2,col:'#f0abfc'},
+    {n:'Pandas',t:'🐼',r:0.42,spd:0.003,a:1.26,col:'#c084fc'},
+    {n:'NumPy',t:'∑',r:0.42,spd:0.003,a:2.3,col:'#a5b4fc'},
+    {n:'TF',t:'T',r:0.42,spd:0.003,a:3.35,col:'#fb923c'},
+    {n:'LangChain',t:'🔗',r:0.42,spd:0.003,a:4.4,col:'#e879f9'},
+    {n:'RAG',t:'R',r:0.42,spd:0.003,a:5.45,col:'#d946ef'},
+
+    {n:'Docker',t:'🐳',r:0.54,spd:0.002,a:0.8,col:'#38bdf8'},
+    {n:'AWS',t:'☁',r:0.54,spd:0.002,a:1.85,col:'#fbbf24'},
+    {n:'Kafka',t:'K',r:0.54,spd:0.002,a:2.9,col:'#f87171'},
+    {n:'NGINX',t:'N',r:0.54,spd:0.002,a:3.95,col:'#4ade80'},
+    {n:'Redis',t:'R',r:0.54,spd:0.002,a:5.0,col:'#f43f5e'},
+    {n:'Git',t:'G',r:0.54,spd:0.002,a:6.05,col:'#fb923c'},
+
+    {n:'MongoDB',t:'🍃',r:0.66,spd:0.0015,a:1.0,col:'#4ade80'},
+    {n:'MySQL',t:'🐬',r:0.66,spd:0.0015,a:2.05,col:'#60a5fa'},
+    {n:'Postgres',t:'🐘',r:0.66,spd:0.0015,a:3.1,col:'#a78bfa'},
+    {n:'SQL',t:'S',r:0.66,spd:0.0015,a:4.15,col:'#38bdf8'},
+
+    {n:'DSA',t:'★',r:0.80,spd:0.001,a:0.3,col:'#fcd34d'},
+    {n:'LC',t:'L',r:0.80,spd:0.001,a:1.57,col:'#f87171'},
+    {n:'CF',t:'C',r:0.80,spd:0.001,a:3.0,col:'#fb923c'},
+    {n:'CC',t:'C',r:0.80,spd:0.001,a:4.5,col:'#f472b6'},
+  ];
+
+  let hovered=null;
+  sc.addEventListener('mousemove',e=>{
+    const rect=sc.getBoundingClientRect();
+    const mx=e.clientX-rect.left,my=e.clientY-rect.top;
+    const cx=sc.width/2,cy=sc.height/2;
+    hovered=null;
+    techNodes.forEach(n=>{
+      const x=cx+Math.cos(n._angle)*(n.r*Math.min(cx,cy)*1.8);
+      const y=cy+Math.sin(n._angle)*(n.r*Math.min(cx,cy)*1.8);
+      if(Math.hypot(mx-x,my-y)<16)hovered=n;
+    });
+    sc.style.cursor=hovered?'crosshair':'default';
+  });
+
+  function drawSolar(){
+    const W2=sc.width,H2=sc.height,cx=W2/2,cy=H2/2;
+    const minR=Math.min(cx,cy);
+    sctx.clearRect(0,0,W2,H2);
+
+    // Orbit rings
+    [0.18,0.30,0.42,0.54,0.66,0.80].forEach((r,i)=>{
+      sctx.beginPath();
+      sctx.arc(cx,cy,r*minR*1.8,0,Math.PI*2);
+      sctx.strokeStyle=`rgba(0,245,255,${0.06+i*0.01})`;
+      sctx.lineWidth=1;
+      sctx.setLineDash([4,8]);
+      sctx.stroke();
+      sctx.setLineDash([]);
+    });
+
+    // Sun (TJP core)
+    const sunPulse=0.9+0.1*Math.sin(Date.now()*0.003);
+    const sg=sctx.createRadialGradient(cx,cy,0,cx,cy,38*sunPulse);
+    sg.addColorStop(0,'rgba(255,255,200,0.95)');
+    sg.addColorStop(0.4,'rgba(0,245,255,0.7)');
+    sg.addColorStop(1,'rgba(0,245,255,0)');
+    sctx.beginPath();sctx.arc(cx,cy,38*sunPulse,0,Math.PI*2);
+    sctx.fillStyle=sg;sctx.fill();
+    // Sun core
+    sctx.beginPath();sctx.arc(cx,cy,14,0,Math.PI*2);
+    sctx.fillStyle='rgba(255,255,200,0.9)';sctx.fill();
+    // Sun label
+    sctx.font='bold 9px "Orbitron",monospace';
+    sctx.fillStyle='rgba(2,4,8,0.9)';
+    sctx.textAlign='center';sctx.textBaseline='middle';
+    sctx.fillText('TJP',cx,cy);
+
+    // Nodes
+    techNodes.forEach(n=>{
+      n._angle=(n._angle||n.a)+(n.spd);
+      const x=cx+Math.cos(n._angle)*(n.r*minR*1.8);
+      const y=cy+Math.sin(n._angle)*(n.r*minR*1.8);
+      n._x=x;n._y=y;
+      const isHov=hovered===n;
+      const rad=isHov?13:9;
+
+      // Glow
+      const g=sctx.createRadialGradient(x,y,0,x,y,rad*2.5);
+      g.addColorStop(0,n.col+'44');g.addColorStop(1,'transparent');
+      sctx.beginPath();sctx.arc(x,y,rad*2.5,0,Math.PI*2);
+      sctx.fillStyle=g;sctx.fill();
+
+      // Planet circle
+      sctx.beginPath();sctx.arc(x,y,rad,0,Math.PI*2);
+      sctx.fillStyle=n.col+'22';
+      sctx.strokeStyle=n.col;
+      sctx.lineWidth=isHov?1.5:1;
+      sctx.fill();sctx.stroke();
+
+      // Label text
+      sctx.font=`${isHov?8:7}px "Share Tech Mono",monospace`;
+      sctx.fillStyle=isHov?'#fff':n.col;
+      sctx.textAlign='center';sctx.textBaseline='middle';
+      sctx.fillText(n.t,x,y);
+
+      // Name label
+      if(isHov||minR>200){
+        sctx.font='7px "Share Tech Mono",monospace';
+        sctx.fillStyle=isHov?'#fff':n.col+'aa';
+        sctx.fillText(n.n,x,y+rad+9);
+      }
+    });
+    requestAnimationFrame(drawSolar);
+  }
+  // init angles
+  techNodes.forEach(n=>{n._angle=n.a});
+  drawSolar();
+}
+
+// ── SKILL TAB SWITCHING ──
+function switchCat(cat){
+  document.querySelectorAll('.skill-tab').forEach(t=>t.classList.toggle('active',t.dataset.cat===cat));
+  document.querySelectorAll('.skill-category-panel').forEach(p=>p.classList.toggle('active',p.id==='cat-'+cat));
+  // animate bars for new panel
+  setTimeout(()=>{
+    document.querySelectorAll('#cat-'+cat+' .skill-level-fill').forEach(bar=>{
+      bar.style.width=bar.getAttribute('data-pct')+'%';
+    });
+  },100);
+}
+
+// ── SCROLL REVEAL ──
+const obs=new IntersectionObserver(entries=>{
+  entries.forEach(e=>{if(e.isIntersecting)e.target.classList.add('visible')})
+},{threshold:0.1});
+document.querySelectorAll('.reveal').forEach(el=>obs.observe(el));
+
+// Animate first tab bars when skills section appears
+const skillsObs=new IntersectionObserver(entries=>{
+  entries.forEach(e=>{
+    if(e.isIntersecting){
+      setTimeout(()=>{
+        document.querySelectorAll('#cat-web .skill-level-fill').forEach(b=>{b.style.width=b.getAttribute('data-pct')+'%'});
+      },400);
+      skillsObs.disconnect();
+    }
+  })
+},{threshold:0.2});
+const skillSec=document.getElementById('skills');
+if(skillSec)skillsObs.observe(skillSec);
+
+// ── CONTACT FORM ──
+function sendMessage(){
+  const n=document.getElementById('f-name').value,em=document.getElementById('f-email').value,m=document.getElementById('f-msg').value;
+  if(!n||!em||!m)return;
+  document.getElementById('contact-form').style.display='none';
+  document.getElementById('sent-msg').style.display='block';
+}
+
+// ── PARALLAX ──
+window.addEventListener('scroll',()=>{
+  const y=window.scrollY;
+  const p1=document.getElementById('planet1'),p2=document.getElementById('planet2');
+  if(p1)p1.style.transform=`translateY(${y*0.15}px)`;
+  if(p2)p2.style.transform=`translateY(${-y*0.1}px)`;
+});
+</script>
+</body>
+</html>
